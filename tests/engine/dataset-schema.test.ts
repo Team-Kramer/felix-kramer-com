@@ -1,8 +1,9 @@
+import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { toEngineTeams, teamsForCompetition } from '$lib/engine/dataset/adapter';
 import { createDetailedFixture, createMinimalDataset } from '$lib/engine/dataset/fixture';
 import { getDefaultDataset, getDefaultEngineTeams } from '$lib/engine/dataset';
-import { DatasetImportError, parseDatasetJson } from '$lib/engine/dataset/import';
+import { DatasetImportError, importDatasetFile, parseDatasetJson } from '$lib/engine/dataset/import';
 import { serializeDataset } from '$lib/engine/dataset/export';
 import {
 	DATASET_STORAGE_KEY,
@@ -80,6 +81,20 @@ describe('validateDataset', () => {
 	it('round-trips canonical JSON through import and export', () => {
 		const fixture = createDetailedFixture();
 		const restored = parseDatasetJson(serializeDataset(fixture));
+		expect(restored).toEqual(fixture);
+	});
+
+	it('imports a dataset.json from a ZIP archive with supporting files', async () => {
+		const fixture = createDetailedFixture();
+		const archive = zipSync({
+			'dataset.json': new TextEncoder().encode(serializeDataset(fixture)),
+			'README.txt': new TextEncoder().encode('Supporting files are allowed.'),
+		});
+
+		const restored = await importDatasetFile(
+			new File([archive], 'fixture.zip', { type: 'application/zip' })
+		);
+
 		expect(restored).toEqual(fixture);
 	});
 

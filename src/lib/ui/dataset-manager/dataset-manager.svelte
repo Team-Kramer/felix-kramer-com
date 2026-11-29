@@ -50,7 +50,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2">
 			<Button variant="secondary" busy={busy} onclick={() => fileInput?.click()}>
-				JSON importieren
+				JSON oder ZIP importieren
 			</Button>
 			<label class="flex items-center gap-2 text-caption text-ink-tertiary">
 				<select bind:value={exportProfile} aria-label="Exportprofil" class="rounded border border-line bg-surface px-2 py-1 text-sm text-ink">
@@ -72,9 +72,10 @@
 			{/if}
 		</div>
 	</div>
-	<input bind:this={fileInput} class="hidden" type="file" accept="application/json,.json" onchange={importFile} />
+	<input bind:this={fileInput} class="hidden" type="file" accept="application/json,.json,application/zip,.zip" onchange={importFile} />
 	<p class="mt-3 text-caption text-ink-tertiary">
-		Exportierte JSON-Dateien können privat über Google Drive, Dropbox oder OneDrive geteilt werden.
+		JSON-Dateien oder ZIP-Archive mit einer enthaltenen <code class="font-mono text-ink-secondary">dataset.json</code>
+		können privat über Google Drive, Dropbox oder OneDrive geteilt werden.
 	</p>
 	{#if !datasetStore.storageAvailable}
 		<p class="mt-2 text-sm text-coral" role="alert">
