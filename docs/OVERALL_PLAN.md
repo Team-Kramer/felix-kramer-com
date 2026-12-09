@@ -166,6 +166,8 @@ real user-provided names and values inside the browser only.
 - [x] Add a session wrapper instead of replacing the existing engine in one step.
 - [ ] Replace time-based randomness with a dataset/version/session-seed/round
   input so drafts are reproducible.
+- [x] Remove time-based Campaign handoff randomness; derive the campaign seed
+  from dataset version, formation, and drafted player IDs.
 - [x] Add serialization tests that contain IDs but no player or club names.
 
 **Gate:** Existing `/draft` behavior and all non-Draft routes pass before the new
@@ -208,7 +210,7 @@ on another simulator.
 - [x] Keep click/tap placement available.
 - [x] Add initial drag-and-drop from the current player card to compatible slots.
 - [x] Preserve redraw semantics without mutating placed players.
-- [ ] Announce draw, selection, placement, and errors through accessible status
+- [x] Announce draw, selection, placement, and errors through accessible status
   messaging.
 
 **Gate:** Same dataset, configuration, and seed produce the same candidate order;

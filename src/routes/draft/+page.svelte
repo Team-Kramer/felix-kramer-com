@@ -45,6 +45,7 @@
 	let candidates = $state<DraftCard[]>([]);
 	let campaignResult = $state<CampaignResult | null>(null);
 	let error = $state<string | null>(null);
+	let statusMessage = $state('');
 
 	const formationOptions = $derived(FORMATIONS.map((f) => ({ value: f.id, label: f.name })));
 
@@ -62,6 +63,7 @@
 		campaignResult = null;
 		turn = 0;
 		error = null;
+		statusMessage = 'Neuer Draft gestartet.';
 	}
 
 	function draw() {
@@ -70,8 +72,10 @@
 			const rng = rngFromString('draft-' + formationId + '-' + draft.drawn.length);
 			candidates = drawCandidates(draft, rng, players);
 			error = null;
+			statusMessage = 'Drei Kandidaten bereit zur Auswahl.';
 		} catch {
 			error = 'No more squads available';
+			statusMessage = '';
 		}
 	}
 
@@ -83,6 +87,7 @@
 			candidates = [];
 			turn = (turn + 1) % playersCount;
 			error = null;
+			statusMessage = `${card.player.name} ausgewählt. Wähle eine passende Position.`;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -91,9 +96,11 @@
 	function place(slotId: string) {
 		if (!draft || !currentCard) return;
 		try {
+			const playerName = currentCard.player.name;
 			placeCard(draft, slotId, currentCard);
 			currentCard = null;
 			error = null;
+			statusMessage = `${playerName} platziert.`;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -105,6 +112,7 @@
 			const rng = rngFromString('redraw-' + formationId + '-' + draft.drawn.length);
 			currentCard = redraw(draft, rng, players);
 			error = null;
+			statusMessage = 'Neue Karte gezogen.';
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -144,7 +152,9 @@
 		campaignResult = runCampaign({
 			xi: draft,
 			playstyle,
-			seed: 'campaign-' + Date.now(),
+			seed:
+				`campaign-${dataset.dataset.id}-${dataset.dataset.datasetVersion}-` +
+				`${formationId}-${draft.slots.map((slot) => slot.player?.id ?? 'empty').join('.')}`,
 			teamCount: 16,
 			teamPool: teams
 		});
@@ -216,6 +226,7 @@
 	{#if memoryMode}
 		<p class="mt-2 text-xs text-ink-tertiary">{i18n.t('draft.memoryModeHint')}</p>
 	{/if}
+	<p class="sr-only" role="status" aria-live="polite">{statusMessage}</p>
 
 	<!-- Draft board -->
 	<div class="mt-8 grid gap-6 lg:grid-cols-2">
