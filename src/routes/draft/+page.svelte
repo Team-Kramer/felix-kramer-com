@@ -30,15 +30,19 @@
 	import { toMemoryMode } from '$lib/engine/memory-mode';
 	import { runCampaign, type CampaignResult } from '$lib/engine/campaign';
 	import { scoreDraft } from '$lib/engine/draft-score';
+	import { getChallengeProgress, type DraftChallenge } from '$lib/engine/draft-challenge';
+	import { getDraftCapabilities } from '$lib/engine/dataset/draft-adapter';
 	import { rngFromString } from '$lib/engine/prng';
 
 	const i18n = useI18n();
 	const dataset = $derived(projectForGameMode(datasetStore.dataset ?? getDefaultDataset(), 'draft'));
 	const players = $derived(toDraftPlayers(dataset));
+	const capabilities = $derived(getDraftCapabilities(dataset));
 
 	let formationId = $state('4-3-3');
 	let playstyle = $state<Playstyle>('balanced');
 	let memoryMode = $state(false);
+	let challenge = $state<DraftChallenge>('none');
 	let playersCount = $state(1);
 	let turn = $state(0);
 	let draft = $state<DraftState | null>(null);
@@ -122,6 +126,9 @@
 	const complete = $derived(draft ? isComplete(draft) : false);
 	const rating = $derived(draft ? avgRating(draft) : 0);
 	const score = $derived(draft ? scoreDraft(draft) : null);
+	const challengeProgress = $derived(
+		draft ? getChallengeProgress(draft, challenge, capabilities.memberships) : null
+	);
 	const elo = $derived(teamElo(rating, playstyle));
 
 	// Memory mode: strip ratings from the displayed card.
@@ -188,6 +195,17 @@
 			}}
 		/>
 		<Select
+			id="draft-challenge"
+			label="Challenge"
+			value={challenge}
+			options={[
+				{ value: 'none', label: 'Standard' },
+				{ value: 'free-selection', label: 'Freie Auswahl' },
+				{ value: 'one-club', label: 'One Club' }
+			]}
+			onchange={(value) => (challenge = value as DraftChallenge)}
+		/>
+		<Select
 			id="draft-playstyle"
 			label={i18n.t('draft.playstyle')}
 			value={playstyle}
@@ -227,6 +245,17 @@
 
 	{#if memoryMode}
 		<p class="mt-2 text-xs text-ink-tertiary">{i18n.t('draft.memoryModeHint')}</p>
+	{/if}
+	{#if challengeProgress}
+		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary" role="status">
+			<span class="font-mono font-semibold tabular-nums">
+				Challenge {challengeProgress.filled}/{challengeProgress.total}
+			</span>
+			<span>{challengeProgress.message}</span>
+			{#if !challengeProgress.available}
+				<span class="text-coral">Nicht verfügbar</span>
+			{/if}
+		</div>
 	{/if}
 	<p class="sr-only" role="status" aria-live="polite">{statusMessage}</p>
 

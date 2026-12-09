@@ -16,6 +16,7 @@ import { rngFromString } from '$lib/engine/prng.js';
 import { toMemoryMode, isMemorySafe } from '$lib/engine/memory-mode.js';
 import { runCampaign } from '$lib/engine/campaign.js';
 import { scoreDraft } from '$lib/engine/draft-score.js';
+import { getChallengeProgress } from '$lib/engine/draft-challenge.js';
 import {
 	createDraftSession,
 	deserializeDraftSession,
@@ -184,6 +185,20 @@ describe('draft', () => {
 		const state = createDraft(slotDefs());
 		state.slots[0].player = { id: 'gk', name: 'GK', nation: 'n', wcYear: 2026, position: 'GK', rating: 80 };
 		expect(scoreDraft(state).chemistry).toBeNull();
+	});
+
+	it('gates one-club challenge without memberships', () => {
+		const state = createDraft(slotDefs());
+		const progress = getChallengeProgress(state, 'one-club', false);
+		expect(progress.available).toBe(false);
+		expect(progress.valid).toBe(false);
+	});
+
+	it('tracks one-club challenge progress from local team ids', () => {
+		const state = createDraft(slotDefs());
+		state.slots[0].player = { id: 'a', name: 'A', nation: 'n', wcYear: 2026, position: 'GK', rating: 80, teamId: 'club-a' };
+		state.slots[1].player = { id: 'b', name: 'B', nation: 'n', wcYear: 2026, position: 'DEF', rating: 80, teamId: 'club-b' };
+		expect(getChallengeProgress(state, 'one-club', true).valid).toBe(false);
 	});
 
 	it('serializes a Draft session with IDs but without player names', () => {
