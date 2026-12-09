@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import {
 		Button,
 		Select,
@@ -45,6 +46,8 @@
 
 	const formationOptions = $derived(FORMATIONS.map((f) => ({ value: f.id, label: f.name })));
 
+	onMount(newDraft);
+
 	function slotDefs() {
 		const formation = FORMATIONS.find((f) => f.id === formationId) ?? FORMATIONS[0];
 		return [{ id: 'GK', position: 'GK' as const }, ...formation.slots];
@@ -61,7 +64,7 @@
 	function draw() {
 		if (!draft) return;
 		try {
-			const rng = rngFromString('draft-' + draft.drawn.length + '-' + Date.now());
+			const rng = rngFromString('draft-' + formationId + '-' + draft.drawn.length);
 			currentCard = drawCard(draft, rng, players);
 			turn = (turn + 1) % playersCount;
 			error = null;
@@ -84,7 +87,7 @@
 	function doRedraw() {
 		if (!draft) return;
 		try {
-			const rng = rngFromString('redraw-' + draft.drawn.length + '-' + Date.now());
+			const rng = rngFromString('redraw-' + formationId + '-' + draft.drawn.length);
 			currentCard = redraw(draft, rng, players);
 			error = null;
 		} catch (e) {
@@ -107,6 +110,14 @@
 				}).drawn[0]
 			: currentCard
 	);
+
+	const filledSlots = $derived(draft?.slots.filter((slot) => slot.player).length ?? 0);
+
+	function startDragging(event: DragEvent) {
+		if (!currentCard || !event.dataTransfer) return;
+		event.dataTransfer.effectAllowed = 'move';
+		event.dataTransfer.setData('text/plain', currentCard.player.id);
+	}
 
 	function startCampaign() {
 		if (!draft || !complete) return;
@@ -200,8 +211,12 @@
 				players={draft
 					? Object.fromEntries(draft.slots.map((s) => [s.id, s.player]))
 					: {}}
+				activePlayer={currentCard?.player ?? null}
+				onSlotSelect={place}
+				onPlayerDrop={place}
 			/>
 			<div class="mt-3 flex items-center justify-between text-sm">
+				<span class="font-mono font-bold tabular-nums text-ink">{filledSlots} / {draft?.slots.length ?? 11}</span>
 				<span class="text-ink-secondary">
 					{i18n.t('draft.avgRating')}: <strong class="font-mono tabular-nums">{rating.toFixed(1)}</strong>
 				</span>
@@ -220,7 +235,14 @@
 			{/if}
 
 			{#if currentCard}
-				<div class="glass rounded-xl p-4">
+				<div
+					class="glass cursor-grab rounded-xl p-4 active:cursor-grabbing"
+					draggable="true"
+					role="button"
+					tabindex="0"
+					aria-label="Spielerkarte ziehen oder Position auswählen"
+					ondragstart={startDragging}
+				>
 					<p class="text-caption font-semibold uppercase tracking-wide text-ink-tertiary">
 						{nationName(currentCard.nation)} · WM {currentCard.wcYear}
 					</p>
@@ -245,6 +267,9 @@
 							</Button>
 						{/if}
 					</div>
+					<p class="mt-3 text-xs text-ink-tertiary">
+						Position anklicken oder Spieler auf einen hervorgehobenen Slot ziehen.
+					</p>
 				</div>
 			{:else}
 				<div class="rounded-xl border border-dashed border-line bg-surface/50 p-6 text-center text-sm text-ink-tertiary">

@@ -1,6 +1,6 @@
 # Data Separation — User-Provided Datasets
 
-**Status:** Complete (M0–M10; hosted verification done, see `docs/OVERALL_PLAN.md`)  
+**Status:** Complete for M0–M10; Draft integration tracked as M11 in `docs/OVERALL_PLAN.md`
 **Ziel:** Klare Trennung zwischen Simulations-Engine, internem Erstellungstool und realen Vereins-/Liga-Daten  
 **Motivation:** Rechtliche Entkopplung, detaillierte mathematische Modelle und private Weitergabe von Nutzer-Datasets
 
@@ -25,6 +25,43 @@ verbindlichen Umsetzungsschritte stehen in
 Die öffentliche Engine kennt keine hardcodierten realen Vereins- oder
 Spielerdaten. Der Simulator erhält Daten ausschließlich über ein validiertes
 Dataset.
+
+### Draft-Datenfluss und Datenschutzgrenze
+
+Der Draft ist ein weiterer lokaler Consumer des `datasetStore`; er besitzt keine
+eigene Spieler- oder Teamdatenquelle:
+
+```text
+JSON/ZIP-Auswahl des Nutzers
+        ↓ (nur Browser File API)
+Import, Entpackung und Schema-Validierung
+        ↓
+localStorage / IndexedDB
+        ↓
+datasetStore
+        ↓
+draft-adapter
+        ↓
+Draft-Engine und lokale Campaign-Übergabe
+```
+
+Echte Spieler- und Vereinsnamen dürfen deshalb im Browser-Arbeitsspeicher sowie
+im lokalen Speicher des Nutzers vorkommen, aber nicht:
+
+- im öffentlichen Repository oder statischen Build,
+- in Default-Fixtures,
+- in automatisch erzeugten Sharing-URLs,
+- in Analytics-Events oder Server-Logs,
+- in einem automatischen Upload-Endpunkt.
+
+Ein Draft-State referenziert bevorzugt stabile IDs, Dataset-ID,
+Dataset-Version, Konfiguration und Seed. Namen werden erst lokal aus dem
+geladenen Dataset aufgelöst. Ein privater Ergebnisexport mit Namen ist nur durch
+eine bewusste Nutzeraktion erlaubt.
+
+Datasets ohne Vereinsbeziehungen oder historische Ratings bleiben für den
+Basis-Draft verwendbar. Die Oberfläche deaktiviert nur die davon abhängigen
+Challenges und erklärt den fehlenden Dataset-Fähigkeitsumfang.
 
 Das Dataset ist kein einfaches `teams[]`-/`players[]`-Dokument, sondern ein
 **normalisiertes, zeitabhängiges Dataset**:

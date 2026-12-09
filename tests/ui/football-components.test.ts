@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Team } from '$lib/engine/types';
 import { createSingleBracket } from '$lib/engine/bracket';
 import { leagueTable, roundRobin } from '$lib/engine/round-robin';
@@ -129,6 +129,29 @@ describe('formation-builder', () => {
 		});
 		expect(screen.getByText('Müller')).toBeDefined();
 		expect(screen.getByText('91')).toBeDefined();
+	});
+
+	it('exposes compatible pitch slots for click placement', async () => {
+		const player: Player = {
+			id: 'p2',
+			name: 'Klose',
+			nation: 'ger',
+			wcYear: 2014,
+			position: 'FWD',
+			rating: 88
+		};
+		const onSlotSelect = vi.fn();
+		render(FormationBuilder, {
+			props: { formationId: '4-3-3', activePlayer: player, onSlotSelect }
+		});
+
+		const striker = screen.getByRole('button', { name: 'ST: frei' });
+		const midfielder = screen.getByRole('button', { name: 'CM1: frei' });
+		expect(striker).not.toBeDisabled();
+		expect(midfielder).toBeDisabled();
+
+		await fireEvent.click(striker);
+		expect(onSlotSelect).toHaveBeenCalledWith('ST');
 	});
 });
 

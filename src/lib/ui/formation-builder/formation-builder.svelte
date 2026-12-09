@@ -6,12 +6,19 @@
 	let {
 		formationId = '4-3-3',
 		players = {},
-		compact = false
+		compact = false,
+		activePlayer = null,
+		onSlotSelect,
+		onPlayerDrop
 	}: {
 		formationId: string;
 		/** slot id → placed player. */
 		players?: Record<string, Player | null>;
 		compact?: boolean;
+		/** Player currently waiting to be placed. */
+		activePlayer?: Player | null;
+		onSlotSelect?: (slotId: string) => void;
+		onPlayerDrop?: (slotId: string) => void;
 	} = $props();
 
 	const formation = $derived(getFormation(formationId));
@@ -30,13 +37,24 @@
 			return { slot, left, top: BAND[slot.position] };
 		});
 	});
+
+	const canPlace = (position: Position, slotId: string) =>
+		!players[slotId] && !!activePlayer && activePlayer.position === position;
+
+	function dropOnSlot(event: DragEvent, slotId: string) {
+		event.preventDefault();
+		if (canPlace(formation.slots.find((slot) => slot.id === slotId)?.position ?? 'GK', slotId)) {
+			onPlayerDrop?.(slotId);
+		}
+	}
 </script>
 
 <div
 	class="relative w-full overflow-hidden rounded-xl border border-line-strong bg-pitch shadow-card"
 	style:aspect-ratio="3/4"
-	role="img"
+	role="region"
 	aria-label="Aufstellung {formation.name}"
+	ondragover={(event) => event.preventDefault()}
 >
 	<!-- pitch markings -->
 	<div class="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -54,9 +72,28 @@
 			class="flex flex-col items-center gap-0.5 {compact ? 'scale-75' : ''}"
 			aria-label="Torwart"
 		>
-			<span class="flex h-7 w-7 items-center justify-center rounded-full border border-white/40 bg-coral/80 text-caption font-bold text-white shadow-md">
-				GK
-			</span>
+			<button
+				type="button"
+				class="flex h-9 w-9 items-center justify-center rounded-full border text-caption font-bold text-white shadow-md transition-[transform,background-color,border-color] duration-150 ease-out active:scale-95 {canPlace(
+					'GK',
+					'GK'
+				)
+					? 'border-white bg-accent text-on-green ring-2 ring-white/70'
+					: 'border-white/40 bg-coral/80'}"
+				aria-label="Torwart{players.GK ? `: ${players.GK.name}` : ': frei'}"
+				disabled={!!players.GK || !canPlace('GK', 'GK')}
+				ondragover={(event) => event.preventDefault()}
+				ondrop={(event) => dropOnSlot(event, 'GK')}
+				onclick={() => onSlotSelect?.('GK')}
+			>
+				{players.GK ? players.GK.name.slice(0, 3) : 'GK'}
+			</button>
+			{#if players.GK}
+				<span class="max-w-20 truncate rounded bg-black/50 px-1 text-center text-caption font-semibold text-white backdrop-blur-sm">
+					{players.GK.name}
+				</span>
+				<span class="font-mono text-caption tabular-nums text-white/80">{players.GK.rating}</span>
+			{/if}
 		</div>
 	</div>
 
@@ -68,11 +105,22 @@
 			style:top="{top}%"
 		>
 			<div class="flex w-16 flex-col items-center gap-0.5" aria-label="{slot.label}{player ? `: ${player.name}` : ': frei'}">
-				<span
-					class="flex h-7 w-7 items-center justify-center rounded-full text-caption font-bold shadow-md {player ? 'border border-white/50 bg-accent text-on-green' : 'border border-dashed border-white/50 bg-black/30 text-white/70'}"
+				<button
+					type="button"
+					class="flex h-9 w-9 items-center justify-center rounded-full text-caption font-bold shadow-md transition-[transform,background-color,border-color] duration-150 ease-out active:scale-95 {player
+						? 'border border-white/50 bg-accent text-on-green'
+						: canPlace(slot.position, slot.id)
+							? 'border-2 border-white bg-accent text-on-green ring-2 ring-accent/70'
+							: 'border border-dashed border-white/50 bg-black/30 text-white/70'}"
+					aria-label="{slot.label}{player ? `: ${player.name}` : ': frei'}"
+					aria-pressed={canPlace(slot.position, slot.id)}
+					disabled={!!player || !canPlace(slot.position, slot.id)}
+					ondragover={(event) => event.preventDefault()}
+					ondrop={(event) => dropOnSlot(event, slot.id)}
+					onclick={() => onSlotSelect?.(slot.id)}
 				>
-					{slot.label}
-				</span>
+					{player ? player.name.slice(0, 3) : slot.label}
+				</button>
 				<span
 					class="max-w-16 truncate rounded bg-black/50 px-1 text-center text-caption font-semibold text-white backdrop-blur-sm"
 				>

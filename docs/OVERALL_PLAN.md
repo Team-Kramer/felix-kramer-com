@@ -1,8 +1,8 @@
 # Felix Kramer Football Data Platform — Overall Implementation Plan
 
-**Updated:** 2026-11-26  
+**Updated:** 2026-12-09
 **Owner:** Felix Kramer  
-**Overall status:** Complete — M0–M10 done; `felix-kramer.com` live on GitHub Pages with the full Bundesliga 2026/27 dataset (tag `v1.0.0-bundesliga-2026-27`)  
+**Overall status:** M0–M10 complete; M11 Draft evolution planned — `felix-kramer.com` remains live on GitHub Pages with the browser-only dataset architecture
 **Target:** Working `felix-kramer.com` deployment on GitHub Pages with a complete first Bundesliga 2026/27 dataset
 
 ## Objective
@@ -63,6 +63,10 @@ At completion:
 - [x] The full dataset has a documented size strategy: single JSON where practical,
   compressed/split package where necessary, and a simulator-ready browser profile (`docs/DATA_SIZE_DECISION.md`).
 - [x] Every release increment has a focused test result and a committable state (276 tests green at release).
+- [ ] The Draft can use imported local player/team data without adding real names to
+  the public bundle, server requests, analytics, or sharing URLs (M11).
+- [ ] The Draft remains isolated from existing match, league, tournament, bracket,
+  player database, and editor routes throughout the M11 migration.
 
 ## Scope boundaries
 
@@ -132,6 +136,114 @@ checkboxes into this document.
 | M8. Size and distribution decision | Complete | M7 | M8 measurement commit (1d5386e): real 0.381 MiB; history 15.928 MiB; 8 MiB single-file threshold; ZIP/sidecar strategy documented |
 | M9. Full Bundesliga release candidate | Complete | M8 | `v1.0.0-bundesliga-2026-27` / `564c6be`; release checksums, static import, route/persistence tests, and Pages run 45825341237 |
 | M10. GitHub Pages release | Complete | M9 | Hosted verification: all 9 routes + dataset asset HTTP 200; hosted dataset SHA-256 matches release checksum `d08b3ec9…`; hosted chunks `DWgQWBni`/`D1LJGNcs`/`XZ4IpiPj` (final `simulation-compact` profile) byte-identical to local `origin/main` build; Pages runs 45825341237 + 45825807718 green |
+| M11. Local-first Draft evolution | In progress | M3.5, M4, M10 | Interactive pitch placement slice complete; candidate draws, capability expansion, campaign handoff, route smoke tests, and release verification remain |
+
+## M11 — Local-first Draft evolution
+
+The Draft is an isolated feature migration, not a platform-wide rewrite. It must
+consume the same validated `datasetStore` as the other simulators while keeping
+real user-provided names and values inside the browser only.
+
+### Non-negotiable boundaries
+
+- The Draft has no bundled real player, club, or team list.
+- The Draft reads only `datasetStore.dataset` through
+  [draft-adapter.ts](/Users/kram030/git/felix-kramer-com/src/lib/engine/dataset/draft-adapter.ts).
+- Import happens locally from JSON or ZIP; no upload endpoint is introduced.
+- Draft state stores stable IDs, configuration, seed, and derived scores rather
+  than copying a complete private dataset into URLs.
+- Public sharing never includes real names unless the user explicitly exports a
+  private result.
+- Datasets without clubs, historical ratings, or ages remain usable; unsupported
+  challenges are disabled with an explicit explanation.
+- Existing routes and engines remain operational after every M11 increment.
+
+### M11.1 — Draft contract and compatibility layer
+
+- [ ] Add `DraftConfig`, `DraftPhase`, `DraftSession`, `DraftDraw`, and
+  `DraftCapabilities` types.
+- [ ] Preserve `createDraft`, `drawCard`, `placeCard`, `redraw`, `isComplete`,
+  `lineup`, and `avgRating` as compatibility APIs.
+- [ ] Add a session wrapper instead of replacing the existing engine in one step.
+- [ ] Replace time-based randomness with a dataset/version/session-seed/round
+  input so drafts are reproducible.
+- [ ] Add serialization tests that contain IDs but no player or club names.
+
+**Gate:** Existing `/draft` behavior and all non-Draft routes pass before the new
+session UI is enabled.
+
+### M11.2 — Dataset capability and adapter boundary
+
+- [ ] Extend the Draft adapter with optional club IDs/names, secondary positions,
+  age, season rating, and prime rating.
+- [ ] Derive capabilities from the imported dataset:
+  players, teams, memberships, ratings, historical ratings, and ages.
+- [ ] Define explicit empty/error states for missing players, ratings, or eligible
+  position candidates.
+- [ ] Keep synthetic fixtures as the only repository fallback.
+- [ ] Add tests for minimal, detailed, player-only, and club-aware datasets.
+
+**Gate:** The Draft starts with a valid synthetic or imported dataset and never
+silently invents real-data ratings or club relationships.
+
+### M11.3 — Setup and gameplay shell
+
+- [ ] Separate Draft setup from the active game.
+- [x] Support formation and visible ratings/memory mode through the existing
+  Draft configuration controls.
+- [ ] Add squad-first mode and free-selection challenge in the first MVP.
+- [x] Add persistent `filledSlots / totalSlots` progress.
+- [x] Make the existing formation board the primary gameplay surface.
+- [ ] Keep Dataset Manager available through a secondary disclosure.
+- [x] Add keyboard-accessible slot controls and touch/click placement.
+- [ ] Add mobile sticky primary action.
+
+**Gate:** A user can start, reset, and exit a Draft without stale state or impact
+on another simulator.
+
+### M11.4 — Candidate draws and interactive placement
+
+- [ ] Add deterministic three-candidate draws using the local Draft player pool.
+- [ ] Add candidate selection before placement.
+- [x] Highlight compatible pitch slots and disable incompatible slots.
+- [x] Keep click/tap placement available.
+- [x] Add initial drag-and-drop from the current player card to compatible slots.
+- [x] Preserve redraw semantics without mutating placed players.
+- [ ] Announce draw, selection, placement, and errors through accessible status
+  messaging.
+
+**Gate:** Same dataset, configuration, and seed produce the same candidate order;
+no private data is sent outside the browser.
+
+### M11.5 — Scoring and campaign handoff
+
+- [ ] Add explainable overall, attack, midfield, defence, goalkeeping, and
+  chemistry scores where the dataset supports them.
+- [ ] Add free-selection challenge progress and one-club challenge only when
+  memberships are available.
+- [ ] Add a completed Draft review state before campaign launch.
+- [ ] Pass the local lineup, score, playstyle, dataset ID/version, and seed to the
+  existing Campaign engine without creating a second simulation implementation.
+
+**Gate:** Completion, challenge failure, and unsupported-data cases have explicit
+user-facing states and deterministic tests.
+
+### M11.6 — History, export, and release
+
+- [ ] Store optional Draft history locally only.
+- [ ] Export a Draft state containing IDs/configuration/seed, not names by default.
+- [ ] Keep private result export as an explicit user action.
+- [ ] Add route, accessibility, reduced-motion, desktop, and mobile checks.
+- [x] Run `pnpm run check`, focused Draft tests, full tests, and `pnpm run build`.
+  The current slice passes with 0 type errors, 278 tests, and a successful static
+  build.
+- [ ] Run all route smoke tests before release.
+- [ ] Deploy only after the existing simulator routes and public bundle checks
+  remain green.
+
+**Release gate:** M11 is complete only when the Draft is useful with an imported
+local dataset, the production bundle contains no real user data, and M0–M10
+regression checks remain green.
 
 ## Work items
 
