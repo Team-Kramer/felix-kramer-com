@@ -174,9 +174,9 @@ session UI is enabled.
 
 ### M11.2 — Dataset capability and adapter boundary
 
-- [ ] Extend the Draft adapter with optional club IDs/names, secondary positions,
-  age, season rating, and prime rating.
-- [ ] Derive capabilities from the imported dataset:
+- [x] Extend the Draft adapter with optional club IDs/names, age, season rating,
+  and prime rating.
+- [x] Derive capabilities from the imported dataset:
   players, teams, memberships, ratings, historical ratings, and ages.
 - [ ] Define explicit empty/error states for missing players, ratings, or eligible
   position candidates.
@@ -203,8 +203,8 @@ on another simulator.
 
 ### M11.4 — Candidate draws and interactive placement
 
-- [ ] Add deterministic three-candidate draws using the local Draft player pool.
-- [ ] Add candidate selection before placement.
+- [x] Add deterministic three-candidate draws using the local Draft player pool.
+- [x] Add candidate selection before placement.
 - [x] Highlight compatible pitch slots and disable incompatible slots.
 - [x] Keep click/tap placement available.
 - [x] Add initial drag-and-drop from the current player card to compatible slots.

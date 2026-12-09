@@ -17,7 +17,8 @@
 	import { toDraftPlayers } from '$lib/engine/dataset/draft-adapter';
 	import {
 		createDraft,
-		drawCard,
+		drawCandidates,
+		selectCard,
 		placeCard,
 		redraw,
 		isComplete,
@@ -41,6 +42,7 @@
 	let turn = $state(0);
 	let draft = $state<DraftState | null>(null);
 	let currentCard = $state<DraftCard | null>(null);
+	let candidates = $state<DraftCard[]>([]);
 	let campaignResult = $state<CampaignResult | null>(null);
 	let error = $state<string | null>(null);
 
@@ -56,6 +58,7 @@
 	function newDraft() {
 		draft = createDraft(slotDefs());
 		currentCard = null;
+		candidates = [];
 		campaignResult = null;
 		turn = 0;
 		error = null;
@@ -65,11 +68,23 @@
 		if (!draft) return;
 		try {
 			const rng = rngFromString('draft-' + formationId + '-' + draft.drawn.length);
-			currentCard = drawCard(draft, rng, players);
-			turn = (turn + 1) % playersCount;
+			candidates = drawCandidates(draft, rng, players);
 			error = null;
 		} catch {
 			error = 'No more squads available';
+		}
+	}
+
+	function selectCandidate(card: DraftCard) {
+		if (!draft) return;
+		try {
+			selectCard(draft, card);
+			currentCard = card;
+			candidates = [];
+			turn = (turn + 1) % playersCount;
+			error = null;
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
 		}
 	}
 
@@ -234,7 +249,30 @@
 				</p>
 			{/if}
 
-			{#if currentCard}
+			{#if candidates.length > 0}
+				<div class="glass rounded-xl p-4">
+					<p class="text-sm font-semibold text-ink">Wähle einen Spieler für deine Aufstellung</p>
+					<div class="mt-3 grid gap-2 sm:grid-cols-3">
+						{#each candidates as candidate (candidate.player.id)}
+							<button
+								type="button"
+								class="rounded-lg border border-line bg-surface p-3 text-left transition-[transform,border-color,background-color] duration-150 ease-out active:scale-[0.98] hover:border-accent hover:bg-accent/5"
+								aria-label="{candidate.player.name}, {candidate.player.position}"
+								onclick={() => selectCandidate(candidate)}
+							>
+								<span class="block text-caption font-semibold uppercase tracking-wide text-ink-tertiary">
+									{nationName(candidate.nation)} · WM {candidate.wcYear}
+								</span>
+								<span class="mt-1 block font-semibold text-ink">{candidate.player.name}</span>
+								<span class="text-sm text-ink-secondary">
+									{candidate.player.position}
+									{#if !memoryMode} · <span class="font-mono tabular-nums">{candidate.player.rating}</span>{/if}
+								</span>
+							</button>
+						{/each}
+					</div>
+				</div>
+			{:else if currentCard}
 				<div
 					class="glass cursor-grab rounded-xl p-4 active:cursor-grabbing"
 					draggable="true"
@@ -278,7 +316,7 @@
 			{/if}
 
 			<div class="flex flex-wrap items-center gap-3">
-				<Button onclick={draw} disabled={!!currentCard || complete}>
+				<Button onclick={draw} disabled={!!currentCard || candidates.length > 0 || complete}>
 					{i18n.t('draft.drawCard')}
 				</Button>
 				<Button variant="secondary" onclick={newDraft}>

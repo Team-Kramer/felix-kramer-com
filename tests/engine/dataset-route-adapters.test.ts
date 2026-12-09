@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMinimalDataset } from '$lib/engine/dataset/fixture';
 import { routeTeamsForCompetition } from '$lib/engine/dataset/adapter';
-import { toDraftPlayers } from '$lib/engine/dataset/draft-adapter';
+import { getDraftCapabilities, toDraftPlayers } from '$lib/engine/dataset/draft-adapter';
 import { projectForGameMode, profileForGameMode } from '$lib/engine/dataset/profiles';
 import { validateDataset } from '$lib/engine/dataset/schema';
 
@@ -18,6 +18,19 @@ describe('dataset route adapters', () => {
 		expect(players).toHaveLength(48);
 		expect(players[0]).toMatchObject({ id: 'player-fictional-01', name: 'Fictional Player 01', nation: 'FN01', wcYear: 2026, position: 'GK' });
 		expect(players.every((player) => player.rating >= 0 && player.rating <= 100)).toBe(true);
+	});
+
+	it('reports draft capabilities without inventing relationships', () => {
+		const dataset = createMinimalDataset();
+		const capabilities = getDraftCapabilities(dataset);
+		expect(capabilities).toEqual({
+			players: false,
+			teams: true,
+			memberships: false,
+			ratings: false,
+			historicalRatings: false,
+			ages: false
+		});
 	});
 });
 

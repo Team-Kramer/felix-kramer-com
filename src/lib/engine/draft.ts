@@ -19,6 +19,11 @@ export interface Player {
 	position: Position;
 	/** 0–100 rating. */
 	rating: number;
+	teamId?: string;
+	teamName?: string;
+	age?: number;
+	seasonRating?: number;
+	primeRating?: number;
 }
 
 /** A drawn card: (nation, WC year) + the one player from that squad. */
@@ -26,6 +31,41 @@ export interface DraftCard {
 	nation: string;
 	wcYear: number;
 	player: Player;
+}
+
+/** Draw preview cards without mutating the active draft. */
+export function drawCandidates(
+	state: DraftState,
+	rng: () => number,
+	dataset: Player[],
+	count = 3
+): DraftCard[] {
+	if (count < 1) throw new Error('Candidate count must be positive');
+	const preview: DraftState = {
+		slots: state.slots.map((slot) => ({ ...slot })),
+		drawn: [...state.drawn],
+		redrawsLeft: state.redrawsLeft,
+		usedNations: [...state.usedNations]
+	};
+	const candidates: DraftCard[] = [];
+	for (let index = 0; index < count; index++) {
+		try {
+			candidates.push(drawCard(preview, rng, dataset));
+		} catch {
+			break;
+		}
+	}
+	if (candidates.length === 0) throw new Error('No more squads available to draw from');
+	return candidates;
+}
+
+/** Commit a preview candidate to the active draft. */
+export function selectCard(state: DraftState, card: DraftCard): void {
+	if (state.usedNations.includes(card.nation)) {
+		throw new Error(`Nation ${card.nation} is already used`);
+	}
+	state.drawn.push(card);
+	state.usedNations.push(card.nation);
 }
 
 export interface DraftSlot {

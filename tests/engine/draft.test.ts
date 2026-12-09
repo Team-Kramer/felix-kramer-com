@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
 	createDraft,
 	drawCard,
+	drawCandidates,
+	selectCard,
 	placeCard,
 	redraw,
 	isComplete,
@@ -72,6 +74,20 @@ describe('draft', () => {
 			expect(seen.has(card.nation)).toBe(false);
 			seen.add(card.nation);
 		}
+	});
+
+	it('previews three candidates without mutating state until selection', () => {
+		const dataset = makeDataset();
+		const state = createDraft(slotDefs());
+		const candidates = drawCandidates(state, rngFromString('candidates'), dataset);
+		expect(candidates).toHaveLength(3);
+		expect(state.drawn).toHaveLength(0);
+		expect(state.usedNations).toHaveLength(0);
+
+		selectCard(state, candidates[0]);
+		expect(state.drawn).toEqual([candidates[0]]);
+		expect(state.usedNations).toEqual([candidates[0].nation]);
+		expect(() => selectCard(state, candidates[0])).toThrow(/already used/);
 	});
 
 	it('enforces position locking', () => {
