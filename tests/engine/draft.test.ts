@@ -15,6 +15,7 @@ import { getFormation } from '$lib/engine/formation.js';
 import { rngFromString } from '$lib/engine/prng.js';
 import { toMemoryMode, isMemorySafe } from '$lib/engine/memory-mode.js';
 import { runCampaign } from '$lib/engine/campaign.js';
+import { scoreDraft } from '$lib/engine/draft-score.js';
 import {
 	createDraftSession,
 	deserializeDraftSession,
@@ -164,6 +165,25 @@ describe('draft', () => {
 		const state = fillDraft(dataset, 'avg');
 		const expected = lineup(state).reduce((s, p) => s + p.rating, 0) / 11;
 		expect(avgRating(state)).toBeCloseTo(expected, 10);
+	});
+
+	it('computes explainable positional scores and optional chemistry', () => {
+		const state = createDraft(slotDefs());
+		state.slots[0].player = { id: 'gk', name: 'GK', nation: 'n', wcYear: 2026, position: 'GK', rating: 80, teamId: 'a' };
+		state.slots[1].player = { id: 'def', name: 'DEF', nation: 'n', wcYear: 2026, position: 'DEF', rating: 70, teamId: 'a' };
+		state.slots[5].player = { id: 'mid', name: 'MID', nation: 'n', wcYear: 2026, position: 'MID', rating: 90, teamId: 'b' };
+		const score = scoreDraft(state);
+		expect(score.goalkeeping).toBe(80);
+		expect(score.defense).toBe(70);
+		expect(score.midfield).toBe(90);
+		expect(score.chemistry).toBe(67);
+		expect(score.overall).toBeCloseTo(80);
+	});
+
+	it('leaves chemistry unavailable without team relationships', () => {
+		const state = createDraft(slotDefs());
+		state.slots[0].player = { id: 'gk', name: 'GK', nation: 'n', wcYear: 2026, position: 'GK', rating: 80 };
+		expect(scoreDraft(state).chemistry).toBeNull();
 	});
 
 	it('serializes a Draft session with IDs but without player names', () => {

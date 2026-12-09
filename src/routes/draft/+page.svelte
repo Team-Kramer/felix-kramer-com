@@ -29,6 +29,7 @@
 	import { FORMATIONS, teamElo, type Playstyle } from '$lib/engine/formation';
 	import { toMemoryMode } from '$lib/engine/memory-mode';
 	import { runCampaign, type CampaignResult } from '$lib/engine/campaign';
+	import { scoreDraft } from '$lib/engine/draft-score';
 	import { rngFromString } from '$lib/engine/prng';
 
 	const i18n = useI18n();
@@ -120,6 +121,7 @@
 
 	const complete = $derived(draft ? isComplete(draft) : false);
 	const rating = $derived(draft ? avgRating(draft) : 0);
+	const score = $derived(draft ? scoreDraft(draft) : null);
 	const elo = $derived(teamElo(rating, playstyle));
 
 	// Memory mode: strip ratings from the displayed card.
@@ -250,6 +252,22 @@
 					{i18n.t('draft.teamElo')}: <strong class="font-mono tabular-nums">{Math.round(elo)}</strong>
 				</span>
 			</div>
+			{#if score}
+				<div class="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5" aria-label="Draft-Bewertung">
+					{#each [
+						['Angriff', score.attack],
+						['Mittelfeld', score.midfield],
+						['Abwehr', score.defense],
+						['Torwart', score.goalkeeping],
+						['Chemie', score.chemistry]
+					] as [label, value]: [string, number | null]}
+						<div class="rounded-lg border border-line bg-surface px-2 py-2">
+							<span class="block text-ink-tertiary">{label}</span>
+							<strong class="font-mono tabular-nums text-ink">{value === null ? '—' : Number(value).toFixed(1)}</strong>
+						</div>
+					{/each}
+				</div>
+			{/if}
 		</div>
 
 		<!-- Card + actions -->

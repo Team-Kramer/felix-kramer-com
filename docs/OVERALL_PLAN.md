@@ -218,7 +218,7 @@ no private data is sent outside the browser.
 
 ### M11.5 — Scoring and campaign handoff
 
-- [ ] Add explainable overall, attack, midfield, defence, goalkeeping, and
+- [x] Add explainable overall, attack, midfield, defence, goalkeeping, and
   chemistry scores where the dataset supports them.
 - [ ] Add free-selection challenge progress and one-club challenge only when
   memberships are available.
