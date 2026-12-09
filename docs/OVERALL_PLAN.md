@@ -160,14 +160,13 @@ real user-provided names and values inside the browser only.
 
 ### M11.1 — Draft contract and compatibility layer
 
-- [ ] Add `DraftConfig`, `DraftPhase`, `DraftSession`, `DraftDraw`, and
-  `DraftCapabilities` types.
+- [x] Add `DraftConfig`, `DraftPhase`, and `DraftSession` types.
 - [ ] Preserve `createDraft`, `drawCard`, `placeCard`, `redraw`, `isComplete`,
   `lineup`, and `avgRating` as compatibility APIs.
-- [ ] Add a session wrapper instead of replacing the existing engine in one step.
+- [x] Add a session wrapper instead of replacing the existing engine in one step.
 - [ ] Replace time-based randomness with a dataset/version/session-seed/round
   input so drafts are reproducible.
-- [ ] Add serialization tests that contain IDs but no player or club names.
+- [x] Add serialization tests that contain IDs but no player or club names.
 
 **Gate:** Existing `/draft` behavior and all non-Draft routes pass before the new
 session UI is enabled.

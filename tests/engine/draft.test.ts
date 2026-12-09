@@ -15,6 +15,13 @@ import { getFormation } from '$lib/engine/formation.js';
 import { rngFromString } from '$lib/engine/prng.js';
 import { toMemoryMode, isMemorySafe } from '$lib/engine/memory-mode.js';
 import { runCampaign } from '$lib/engine/campaign.js';
+import {
+	createDraftSession,
+	deserializeDraftSession,
+	drawSession,
+	selectSessionCard,
+	serializeDraftSession
+} from '$lib/engine/draft-session.js';
 import type { Team } from '$lib/engine/types.js';
 
 /**
@@ -157,6 +164,26 @@ describe('draft', () => {
 		const state = fillDraft(dataset, 'avg');
 		const expected = lineup(state).reduce((s, p) => s + p.rating, 0) / 11;
 		expect(avgRating(state)).toBeCloseTo(expected, 10);
+	});
+
+	it('serializes a Draft session with IDs but without player names', () => {
+		const dataset = makeDataset();
+		const session = createDraftSession(slotDefs(), {
+			formationId: '4-3-3',
+			playstyle: 'balanced',
+			redraws: 3,
+			playersCount: 1,
+			memoryMode: false,
+			seed: 'session-seed',
+			datasetId: 'fixture',
+			datasetVersion: '1.0.0'
+		});
+		const candidates = drawSession(session, dataset);
+		selectSessionCard(session, candidates[0]);
+		const restored = deserializeDraftSession(serializeDraftSession(session));
+		expect(restored.config.datasetId).toBe('fixture');
+		expect(restored.currentPlayerId).toBe(candidates[0].player.id);
+		expect(serializeDraftSession(session)).not.toContain(candidates[0].player.name);
 	});
 });
 
