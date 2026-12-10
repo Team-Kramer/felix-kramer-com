@@ -201,6 +201,24 @@ describe('draft', () => {
 		expect(getChallengeProgress(state, 'one-club', true).valid).toBe(false);
 	});
 
+	it('accepts a complete one-club lineup when every player shares a team', () => {
+		const state = createDraft(slotDefs());
+		for (const [index, slot] of state.slots.entries()) {
+			slot.player = {
+				id: `player-${index}`,
+				name: `Player ${index}`,
+				nation: `nation-${index}`,
+				wcYear: 2026,
+				position: slot.position,
+				rating: 80,
+				teamId: 'club-a'
+			};
+		}
+		const progress = getChallengeProgress(state, 'one-club', true);
+		expect(progress.valid).toBe(true);
+		expect(progress.filled).toBe(11);
+	});
+
 	it('serializes a Draft session with IDs but without player names', () => {
 		const dataset = makeDataset();
 		const session = createDraftSession(slotDefs(), {

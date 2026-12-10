@@ -222,7 +222,7 @@ no private data is sent outside the browser.
   chemistry scores where the dataset supports them.
 - [x] Add free-selection challenge progress and gate the one-club challenge on
   local memberships, without disabling the standard Draft.
-- [ ] Add a completed Draft review state before campaign launch.
+- [x] Add a completed Draft review state before campaign launch.
 - [ ] Pass the local lineup, score, playstyle, dataset ID/version, and seed to the
   existing Campaign engine without creating a second simulation implementation.
 

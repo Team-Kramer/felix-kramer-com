@@ -51,6 +51,7 @@
 	let campaignResult = $state<CampaignResult | null>(null);
 	let error = $state<string | null>(null);
 	let statusMessage = $state('');
+	let reviewOpen = $state(false);
 
 	const formationOptions = $derived(FORMATIONS.map((f) => ({ value: f.id, label: f.name })));
 
@@ -66,6 +67,7 @@
 		currentCard = null;
 		candidates = [];
 		campaignResult = null;
+		reviewOpen = false;
 		turn = 0;
 		error = null;
 		statusMessage = 'Neuer Draft gestartet.';
@@ -152,7 +154,12 @@
 	}
 
 	function startCampaign() {
-		if (!draft || !complete) return;
+		if (!draft || !complete || !reviewOpen) return;
+		if (!challengeProgress?.available || !challengeProgress.valid) {
+			error = challengeProgress?.message ?? 'Challenge nicht erfüllt.';
+			statusMessage = 'Campaign kann erst nach erfolgreicher Challenge-Prüfung starten.';
+			return;
+		}
 		const teams = routeTeams(dataset).slice(0, 16).map((team) => ({
 			id: team.id,
 			name: team.name,
@@ -167,6 +174,16 @@
 			teamCount: 16,
 			teamPool: teams
 		});
+		statusMessage = 'Campaign gestartet.';
+	}
+
+	function openReview() {
+		if (!complete) return;
+		reviewOpen = true;
+		error = challengeProgress?.valid ? null : challengeProgress?.message ?? 'Challenge nicht erfüllt.';
+		statusMessage = challengeProgress?.valid
+			? 'Draft geprüft und bereit für die Campaign.'
+			: 'Draft-Review abgeschlossen: Challenge noch nicht erfüllt.';
 	}
 
 	const nationName = (id: string) => id;
@@ -392,9 +409,24 @@
 			{/if}
 
 			{#if complete}
-				<Button variant="primary" pulse onclick={startCampaign}>
-					{i18n.t('draft.runCampaign')}
-				</Button>
+				{#if !reviewOpen}
+					<Button variant="primary" pulse onclick={openReview}>
+						Draft prüfen
+					</Button>
+				{:else}
+					<div class="rounded-xl border border-line bg-surface p-4" role="status">
+						<p class="text-sm font-semibold text-ink">Draft-Review</p>
+						<p class="mt-1 text-sm text-ink-secondary">
+							{challengeProgress?.message}
+						</p>
+						<div class="mt-3 flex flex-wrap gap-2">
+							<Button variant="primary" pulse onclick={startCampaign} disabled={!challengeProgress?.valid}>
+								{i18n.t('draft.runCampaign')}
+							</Button>
+							<Button variant="secondary" onclick={() => (reviewOpen = false)}>Zurück zum Draft</Button>
+						</div>
+					</div>
+				{/if}
 			{/if}
 		</div>
 	</div>
