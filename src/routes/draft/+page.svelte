@@ -33,7 +33,12 @@
 	import { getChallengeProgress, type DraftChallenge } from '$lib/engine/draft-challenge';
 	import { getDraftCapabilities } from '$lib/engine/dataset/draft-adapter';
 	import { serializeDraftSession, type DraftSession } from '$lib/engine/draft-session';
-	import { saveDraftHistory } from '$lib/engine/draft-history';
+	import {
+		loadDraftHistory,
+		removeDraftHistoryEntry,
+		saveDraftHistory,
+		type DraftHistoryEntry
+	} from '$lib/engine/draft-history';
 	import { rngFromString } from '$lib/engine/prng';
 
 	const i18n = useI18n();
@@ -55,10 +60,18 @@
 	let statusMessage = $state('');
 	let reviewOpen = $state(false);
 	let historySaved = $state(false);
+	let historyEntries = $state<DraftHistoryEntry[]>([]);
 
 	const formationOptions = $derived(FORMATIONS.map((f) => ({ value: f.id, label: f.name })));
 
-	onMount(newDraft);
+	onMount(() => {
+		newDraft();
+		try {
+			historyEntries = loadDraftHistory();
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		}
+	});
 
 	function slotDefs() {
 		const formation = FORMATIONS.find((f) => f.id === formationId) ?? FORMATIONS[0];
@@ -230,7 +243,18 @@
 				score: scoreDraft(session.state)
 			});
 			historySaved = true;
+			historyEntries = loadDraftHistory();
 			statusMessage = 'Draft lokal gespeichert.';
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		}
+
+	}
+
+	function removeHistoryEntry(id: string) {
+		try {
+			historyEntries = removeDraftHistoryEntry(id);
+			statusMessage = 'Lokaler Draft entfernt.';
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -528,5 +552,42 @@
 				<ResultCard result={campaignResult} teamName={i18n.t('draft.yourTeam')} />
 			</div>
 		</div>
+	{/if}
+
+	{#if historyEntries.length > 0}
+		<section class="mt-10" aria-labelledby="draft-history-title">
+			<div class="flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h2 id="draft-history-title" class="text-xl font-bold text-ink">Lokale Draft-History</h2>
+					<p class="mt-1 text-sm text-ink-secondary">
+						Nur auf diesem Gerät gespeichert. Es werden keine Spielernamen automatisch geteilt.
+					</p>
+				</div>
+			</div>
+			<div class="mt-4 grid gap-3 md:grid-cols-2">
+				{#each historyEntries as entry (entry.id)}
+					<article class="rounded-xl border border-line bg-surface p-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="font-semibold text-ink">{entry.session.config.formationId} · {entry.challenge}</p>
+								<p class="mt-1 text-xs text-ink-tertiary">
+									{new Date(entry.savedAt).toLocaleString()} · {entry.session.config.datasetId}
+								</p>
+							</div>
+							<button
+								type="button"
+								class="text-xs font-semibold text-coral underline-offset-2 hover:underline"
+								onclick={() => removeHistoryEntry(entry.id)}
+							>
+								Entfernen
+							</button>
+						</div>
+						<p class="mt-3 text-sm text-ink-secondary">
+							Score {entry.score.overall.toFixed(1)} · {Object.values(entry.session.slotPlayerIds).filter(Boolean).length}/11 Spieler
+						</p>
+					</article>
+				{/each}
+			</div>
+		</section>
 	{/if}
 </div>

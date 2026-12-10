@@ -17,7 +17,12 @@ import { toMemoryMode, isMemorySafe } from '$lib/engine/memory-mode.js';
 import { runCampaign } from '$lib/engine/campaign.js';
 import { scoreDraft } from '$lib/engine/draft-score.js';
 import { getChallengeProgress } from '$lib/engine/draft-challenge.js';
-import { clearDraftHistory, loadDraftHistory, saveDraftHistory } from '$lib/engine/draft-history.js';
+import {
+	clearDraftHistory,
+	loadDraftHistory,
+	removeDraftHistoryEntry,
+	saveDraftHistory
+} from '$lib/engine/draft-history.js';
 import {
 	createDraftSession,
 	deserializeDraftSession,
@@ -250,6 +255,7 @@ describe('draft', () => {
 		saveDraftHistory(entry);
 		expect(loadDraftHistory()[0]).toEqual(entry);
 		expect(localStorage.getItem('fk-draft-history-v1')).not.toContain('Player Name');
+		expect(removeDraftHistoryEntry(entry.id)).toEqual([]);
 		clearDraftHistory();
 		expect(loadDraftHistory()).toEqual([]);
 	});

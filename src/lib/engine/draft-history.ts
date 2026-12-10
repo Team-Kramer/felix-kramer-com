@@ -50,3 +50,13 @@ export function clearDraftHistory(): void {
 		throw new Error('Draft history could not be cleared.', { cause: error });
 	}
 }
+
+export function removeDraftHistoryEntry(id: string): DraftHistoryEntry[] {
+	const next = loadDraftHistory().filter((entry) => entry.id !== id);
+	try {
+		storage().setItem(DRAFT_HISTORY_KEY, JSON.stringify(next));
+		return next;
+	} catch (error) {
+		throw new Error('Draft history entry could not be removed.', { cause: error });
+	}
+}
