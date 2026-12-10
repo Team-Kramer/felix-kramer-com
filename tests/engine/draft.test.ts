@@ -17,6 +17,7 @@ import { toMemoryMode, isMemorySafe } from '$lib/engine/memory-mode.js';
 import { runCampaign } from '$lib/engine/campaign.js';
 import { scoreDraft } from '$lib/engine/draft-score.js';
 import { getChallengeProgress } from '$lib/engine/draft-challenge.js';
+import { clearDraftHistory, loadDraftHistory, saveDraftHistory } from '$lib/engine/draft-history.js';
 import {
 	createDraftSession,
 	deserializeDraftSession,
@@ -217,6 +218,40 @@ describe('draft', () => {
 		const progress = getChallengeProgress(state, 'one-club', true);
 		expect(progress.valid).toBe(true);
 		expect(progress.filled).toBe(11);
+	});
+
+	it('stores ID-only Draft history locally with a bounded list', () => {
+		localStorage.clear();
+		const entry = {
+			id: 'history-1',
+			savedAt: '2026-12-10T00:00:00.000Z',
+			challenge: 'none' as const,
+			session: {
+				version: 1 as const,
+				config: {
+					formationId: '4-3-3',
+					playstyle: 'balanced' as const,
+					redraws: 3,
+					playersCount: 1,
+					memoryMode: false,
+					seed: 'seed',
+					datasetId: 'dataset',
+					datasetVersion: '1'
+				},
+				phase: 'complete' as const,
+				slotPlayerIds: { GK: 'player-1' },
+				drawnPlayerIds: ['player-1'],
+				candidatePlayerIds: [],
+				currentPlayerId: null,
+				usedNations: ['nation-1']
+			},
+			score: { overall: 80, attack: 80, midfield: 80, defense: 80, goalkeeping: 80, chemistry: null }
+		};
+		saveDraftHistory(entry);
+		expect(loadDraftHistory()[0]).toEqual(entry);
+		expect(localStorage.getItem('fk-draft-history-v1')).not.toContain('Player Name');
+		clearDraftHistory();
+		expect(loadDraftHistory()).toEqual([]);
 	});
 
 	it('serializes a Draft session with IDs but without player names', () => {

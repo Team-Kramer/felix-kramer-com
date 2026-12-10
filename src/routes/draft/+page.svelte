@@ -32,6 +32,8 @@
 	import { scoreDraft } from '$lib/engine/draft-score';
 	import { getChallengeProgress, type DraftChallenge } from '$lib/engine/draft-challenge';
 	import { getDraftCapabilities } from '$lib/engine/dataset/draft-adapter';
+	import { serializeDraftSession, type DraftSession } from '$lib/engine/draft-session';
+	import { saveDraftHistory } from '$lib/engine/draft-history';
 	import { rngFromString } from '$lib/engine/prng';
 
 	const i18n = useI18n();
@@ -52,6 +54,7 @@
 	let error = $state<string | null>(null);
 	let statusMessage = $state('');
 	let reviewOpen = $state(false);
+	let historySaved = $state(false);
 
 	const formationOptions = $derived(FORMATIONS.map((f) => ({ value: f.id, label: f.name })));
 
@@ -68,6 +71,7 @@
 		candidates = [];
 		campaignResult = null;
 		reviewOpen = false;
+		historySaved = false;
 		turn = 0;
 		error = null;
 		statusMessage = 'Neuer Draft gestartet.';
@@ -184,6 +188,86 @@
 		statusMessage = challengeProgress?.valid
 			? 'Draft geprüft und bereit für die Campaign.'
 			: 'Draft-Review abgeschlossen: Challenge noch nicht erfüllt.';
+	}
+
+	function currentSession(): DraftSession {
+		if (!draft) throw new Error('No Draft is active.');
+		return {
+			config: {
+				formationId,
+				playstyle,
+				redraws: draft.redrawsLeft,
+				playersCount,
+				memoryMode,
+				seed: `draft-${dataset.dataset.id}-${formationId}`,
+				datasetId: dataset.dataset.id,
+				datasetVersion: dataset.dataset.datasetVersion
+			},
+			phase: complete ? 'complete' : currentCard ? 'placing' : candidates.length ? 'drawing' : 'setup',
+			state: draft,
+			candidates,
+			currentCard
+		};
+	}
+
+	function downloadJson(filename: string, value: string) {
+		const url = URL.createObjectURL(new Blob([value], { type: 'application/json' }));
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		link.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function saveHistory() {
+		try {
+			const session = currentSession();
+			saveDraftHistory({
+				id: `${session.config.datasetId}:${session.config.seed}:${session.state.drawn.length}`,
+				savedAt: new Date().toISOString(),
+				challenge,
+				session: JSON.parse(serializeDraftSession(session)),
+				score: scoreDraft(session.state)
+			});
+			historySaved = true;
+			statusMessage = 'Draft lokal gespeichert.';
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	function exportDraft() {
+		try {
+			const session = currentSession();
+			downloadJson(`draft-${session.config.formationId}.json`, serializeDraftSession(session));
+			statusMessage = 'Datensparsamer Draft exportiert.';
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	function exportPrivateResult() {
+		if (!draft || !complete) return;
+		downloadJson(
+			`draft-result-${formationId}.json`,
+			JSON.stringify(
+				{
+					kind: 'private-draft-result',
+					exportedAt: new Date().toISOString(),
+					formationId,
+					challenge,
+					lineup: draft.slots.map((slot) => ({
+						slotId: slot.id,
+						player: slot.player
+					})),
+					score,
+					campaignResult
+				},
+				null,
+				2
+			)
+		);
+		statusMessage = 'Privater Ergebnisexport erstellt.';
 	}
 
 	const nationName = (id: string) => id;
@@ -424,6 +508,11 @@
 								{i18n.t('draft.runCampaign')}
 							</Button>
 							<Button variant="secondary" onclick={() => (reviewOpen = false)}>Zurück zum Draft</Button>
+							<Button variant="secondary" onclick={saveHistory} disabled={historySaved}>
+								{historySaved ? 'Lokal gespeichert' : 'Lokal speichern'}
+							</Button>
+							<Button variant="secondary" onclick={exportDraft}>Draft exportieren</Button>
+							<Button variant="secondary" onclick={exportPrivateResult}>Privates Ergebnis exportieren</Button>
 						</div>
 					</div>
 				{/if}

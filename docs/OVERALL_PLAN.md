@@ -231,10 +231,12 @@ user-facing states and deterministic tests.
 
 ### M11.6 — History, export, and release
 
-- [ ] Store optional Draft history locally only.
-- [ ] Export a Draft state containing IDs/configuration/seed, not names by default.
-- [ ] Keep private result export as an explicit user action.
+- [x] Store optional Draft history locally only.
+- [x] Export a Draft state containing IDs/configuration/seed, not names by default.
+- [x] Keep private result export as an explicit user action.
 - [ ] Add route, accessibility, reduced-motion, desktop, and mobile checks.
+- [x] Add local-only Draft history, ID-only Draft export, and explicit private
+  result export.
 - [x] Run `pnpm run check`, focused Draft tests, full tests, and `pnpm run build`.
   The current slice passes with 0 type errors, 278 tests, and a successful static
   build.
